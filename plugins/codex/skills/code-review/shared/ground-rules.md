@@ -54,7 +54,11 @@ stricter wins; a project rule that relaxes one of these rules applies only when 
   meanwhile; read only its summary and failures, per
   [working with tool output](#working-with-tool-output).
 - The main agent coordinates subagents' requests, merges identical checks and passes the results back.
-  When debugging a specific failure, use a targeted run instead of repeating the whole suite.
+- **Fix failures in a narrow loop.** When a check fails, do not rerun the whole check after each fix.
+  As far as the tool allows, rerun only what failed: the failing test, file or directory, or the one
+  linter or rule. Rerun the full check once, after the narrowed runs pass, to confirm the fix and catch
+  what it broke elsewhere. When the tool cannot be narrowed, fix every reported failure before the next
+  full run.
 - Before finishing, satisfy the project's checks (see [project context](project-context.md#checks)),
   unless the [check timing](#check-timing) is `never`.
   For a documentation-only change verify the documentation.
