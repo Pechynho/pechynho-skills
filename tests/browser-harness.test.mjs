@@ -488,6 +488,35 @@ describe('Playwright resolution', () => {
     assert.equal(fromCwd.result.status, 'passed', fromCwd.output);
   });
 
+  test('fakeMedia starts Chromium with a fake camera and microphone', async (t) => {
+    const r = await scenario(t, '', { options: '{ fakeMedia: true }' });
+    assert.equal(r.result.status, 'passed', r.output);
+    const launch = r.log.find((e) => e.event === 'launch');
+    assert.deepEqual(launch.args, ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream']);
+    assert.equal(launch.headless, true);
+  });
+
+  test('fakeMedia sets the fake media preferences in Firefox', async (t) => {
+    const r = await scenario(t, '', { options: '{ fakeMedia: true }', env: { BT_BROWSER: 'firefox' } });
+    assert.equal(r.result.status, 'passed', r.output);
+    const launch = r.log.find((e) => e.event === 'launch');
+    assert.equal(launch.firefoxUserPrefs['media.navigator.streams.fake'], true);
+    assert.equal(launch.firefoxUserPrefs['media.navigator.permission.disabled'], true);
+  });
+
+  test('fakeMedia fails the run in a browser without fake media', async (t) => {
+    const r = await scenario(t, '', { options: '{ fakeMedia: true }', env: { BT_BROWSER: 'webkit' } });
+    assert.equal(r.code, 1);
+    assert.match(r.result.error.message, /fakeMedia is not supported for webkit/);
+  });
+
+  test('without fakeMedia the browser gets no extra launch options', async (t) => {
+    const r = await scenario(t, '');
+    const launch = r.log.find((e) => e.event === 'launch');
+    assert.equal(launch.args, null);
+    assert.equal(launch.firefoxUserPrefs, null);
+  });
+
   test('a browser that fails to launch fails the run', async (t) => {
     const r = await scenario(t, '', { env: { FAKE_PW_LAUNCH_ERROR: 'Executable doesn\'t exist at /ms-playwright/chromium' } });
     assert.equal(r.code, 1);

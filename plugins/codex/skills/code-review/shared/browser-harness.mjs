@@ -161,8 +161,20 @@ async function diffShots(browser, result) {
  * timeout (action timeout in ms, default 10000), allowConsole (RegExp[] of tolerated console errors),
  * allowStatus (HTTP statuses >= 500 that are expected), perViewport (repeat the scenario in a fresh
  * context per viewport, with touch and a mobile user agent for viewports marked mobile, for apps that
- * detect the device on load or on the server).
+ * detect the device on load or on the server), fakeMedia (start the browser with a fake camera and
+ * microphone that are granted without a prompt, for pages that call getUserMedia; Chromium and Firefox).
  */
+// Launch options that give the browser a fake camera and microphone, granted without a prompt.
+function fakeMediaLaunchOptions(browserType) {
+  if (browserType === 'chromium') {
+    return { args: ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] };
+  }
+  if (browserType === 'firefox') {
+    return { firefoxUserPrefs: { 'media.navigator.streams.fake': true, 'media.navigator.permission.disabled': true } };
+  }
+  throw new Error(`fakeMedia is not supported for ${browserType}; use chromium or firefox`);
+}
+
 export async function run(body, options = {}) {
   fs.mkdirSync(path.join(OUT, 'shots'), { recursive: true });
   const started = Date.now();
@@ -273,7 +285,7 @@ export async function run(body, options = {}) {
   try {
     const playwright = loadPlaywright();
     // A browser server exposes the browser's pid, so browser.py can kill a leftover browser after a crash.
-    server = await playwright[BROWSER].launchServer({ headless: true });
+    server = await playwright[BROWSER].launchServer({ headless: true, ...(options.fakeMedia ? fakeMediaLaunchOptions(BROWSER) : {}) });
     writeJson(path.join(OUT, 'pids.json'), { node: process.pid, browser: server.process().pid });
     browser = await playwright[BROWSER].connect(server.wsEndpoint());
     for (const viewports of passes) {

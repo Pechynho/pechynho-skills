@@ -63,7 +63,10 @@ await run(async ({ page, url, step, check, shot }) => {
   allow them (`allowConsole: [/regex/]`, `allowStatus: [503]`). A failure leaves `failure.png` and the URL.
 - Options: `prepare` and `cleanup` around the browser part (cleanup also runs after a failure),
   `context` (Playwright context options such as `storageState`, `locale` or `colorScheme`),
-  `timeout` (action timeout, 10 s by default) and `perViewport`. The script gets `page`, `context`, `browser`, `url(path)`,
+  `timeout` (action timeout, 10 s by default), `perViewport` and `fakeMedia` (a fake camera and
+  microphone granted without a prompt, for pages that call `getUserMedia`, such as calls; Chromium and
+  Firefox). A scenario with two people, for example one calling the other, opens a second context with
+  `browser.newContext()`. The script gets `page`, `context`, `browser`, `url(path)`,
   `note(text)` and `out` (its run folder) for anything else it needs.
 
 Selectors come from the source first (templates, components, translations); a short look through
